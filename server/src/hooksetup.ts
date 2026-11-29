@@ -110,6 +110,9 @@ function asArray(v: unknown): any[] {
 
 function psQuote(value: string): string { return "'" + value.replace(/'/g, "''") + "'"; }
 
+// Windows: "shell": "powershell" needs Claude Code 2.1.316 or later for the
+// PowerShell gate (the exit-2 fixes); tested on 2.1.325. On 2.1.325 it falls
+// back to Windows PowerShell 5.1 when pwsh is not on PATH; older builds are untested.
 function commandHook(command: string): { type: string; command: string; shell?: string } {
   return { type: "command", command, ...(process.platform === "win32" ? { shell: "powershell" } : {}) };
 }
