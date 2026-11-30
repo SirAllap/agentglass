@@ -126,12 +126,14 @@ describe("the relay process stays off the database", () => {
   });
 });
 
+const echoBytes = [process.execPath, "--no-env-file", "-e", "process.stdin.pipe(process.stdout)"];
+
 describe("the main half against a real relay", () => {
   const log: string[] = [];
   const opened: any[] = []; const closedWs: any[] = []; const msgs: string[] = [];
-  let cat: any = null;
+  let echo: any = null;
   const handlers = {
-    open(ws: any) { opened.push(ws); cat = laneOf(ws)!.spawn(["cat"], { cwd: "/", env: { PATH: process.env.PATH ?? "" }, tap: false }); },
+    open(ws: any) { opened.push(ws); echo = laneOf(ws)!.spawn(echoBytes, { cwd: process.cwd(), env: { PATH: process.env.PATH ?? "" }, tap: false }); },
     message(_ws: any, raw: string) { msgs.push(raw); },
     close(ws: any) { closedWs.push(ws); },
   };
@@ -156,12 +158,12 @@ describe("the main half against a real relay", () => {
     // Spent: the same ticket never opens a second socket.
     expect((await fetch(`http://127.0.0.1:${m.port}/pty?t=${m.tickets[0]}`)).status).toBe(401);
 
-    expect(await until(() => cat.pid > 0)).toBe(true);
-    const bridge = cat.pid;
+    expect(await until(() => echo.pid > 0)).toBe(true);
+    const bridge = echo.pid;
     ws.send(JSON.stringify({ t: "in", d: "ping\n" }));
     expect(await until(() => got.join("").includes("ping"))).toBe(true);
     // Main's own write path (an agent launch, a paste) reaches the same pty.
-    cat.stdin.write(new TextEncoder().encode("pong\n"));
+    echo.stdin.write(new TextEncoder().encode("pong\n"));
     expect(await until(() => got.join("").includes("pong"))).toBe(true);
     ws.send(JSON.stringify({ t: "resize", cols: 80, rows: 24 }));
     expect(await until(() => msgs.some((x) => x.includes("resize")))).toBe(true);
@@ -170,7 +172,7 @@ describe("the main half against a real relay", () => {
     const gen0 = relayInfo()!.gen;
     process.kill(relayPid()!, "SIGKILL");
     expect(await until(() => closedWs.length === 1)).toBe(true);
-    expect(await cat.exited).toBe(-1);
+    expect(await echo.exited).toBe(-1);
     expect(await until(() => !alive(bridge))).toBe(true);
     expect(await until(() => relayInfo() !== null && relayInfo()!.gen > gen0)).toBe(true);
     expect(log.some((l) => l.includes("restarting"))).toBe(true);
@@ -189,7 +191,14 @@ describe("the main half against a real relay", () => {
 describe("a real relay process", () => {
   const dir = mkdtempSync(join(tmpdir(), "agx-relay-"));
   let child: ReturnType<typeof Bun.spawn> | null = null;
-  afterAll(() => { try { child?.kill(); } catch { /* gone */ } rmSync(dir, { recursive: true, force: true }); });
+  afterAll(async () => {
+    if (child) {
+      try { child.kill(); } catch { /* gone */ }
+      await child.exited;
+    }
+    // On Windows the echo process may still be releasing its working directory.
+    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+  });
 
   test("refuses an unknown ticket, serves a good one once, and moves bytes both ways", async () => {
     child = Bun.spawn(relayArgv(process.execPath, join(import.meta.dir, "../src/index.ts")), {
@@ -225,7 +234,7 @@ describe("a real relay process", () => {
     // The ticket is spent: a second connection with it never gets a socket.
     expect((await fetch(`http://127.0.0.1:${ready.port}/pty?t=t1`)).status).toBe(401);
 
-    say({ op: "spawn", conn: open.conn, argv: ["cat"], cwd: dir, env: { PATH: process.env.PATH ?? "" }, tap: false });
+    say({ op: "spawn", conn: open.conn, argv: echoBytes, cwd: dir, env: { PATH: process.env.PATH ?? "" }, tap: false });
     await next((m) => m.op === "spawned");
     ws.send(JSON.stringify({ t: "in", d: "hello\n" }));
     for (let i = 0; i < 50 && !got.join("").includes("hello"); i++) await Bun.sleep(50);
@@ -241,7 +250,7 @@ describe("a real relay process", () => {
     expect(existsSync(join(dir, "x.db"))).toBe(false);
     expect(readdirSync(dir).filter((f) => /\.(db|sqlite)/.test(f))).toEqual([]);
 
-    // Closing the window hangs the shell up: `cat` ends and the relay says so.
+    // Closing the window hangs the shell up: the echo fixture ends and the relay says so.
     ws.close();
     const done = await next((m) => m.op === "closed");
     expect(done.conn).toBe(open.conn);

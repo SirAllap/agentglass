@@ -109,7 +109,7 @@ describe("what the reader process is made of", () => {
     const readerGate = sources.entry.indexOf('import "./reader/gate.ts";');
     expect(relayGate).toBeGreaterThan(-1);
     expect(readerGate).toBeGreaterThan(relayGate);
-    const between = sources.entry.slice(relayGate, readerGate).split("\n").filter((l) => /^import /.test(l));
+    const between = sources.entry.slice(relayGate, readerGate).split(/\r?\n/).filter((l) => /^import /.test(l));
     expect(between).toEqual(['import "./relay/gate.ts";', 'import "./broker/gate.ts";']);
     expect(sources.gate).toContain('process.env.AGENTGLASS_DBREADER_CHILD === "1"');
   });
@@ -158,6 +158,9 @@ describe("the real process, through the host", () => {
       // The reader's own clock is not the server's: the grid must come out the same in a zone named only in ctx.
       const far = { ...sctx, zone: "Pacific/Kiritimati" };
       same(await readVia("statsSummary", far, [3_600_000, null]), DB.readHere("statsSummary", far, [3_600_000, null]), "host: statsSummary, zone from ctx");
+
+      // Windows has no SIGSTOP. Answer parity above still runs, and finally stops the reader.
+      if (process.platform === "win32") return;
 
       // Frozen, the way a process waiting on a cold disk is: the route gets its null inside the timeout.
       process.kill(first!, "SIGSTOP");

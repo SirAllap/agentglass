@@ -9,6 +9,7 @@
 import { beforeAll, afterAll, beforeEach, afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { chmodSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -594,7 +595,7 @@ describe("kill list", () => {
  * reaches the network and the git doing the work is the real one.
  */
 describe("a pinned catalogue entry installs its commit or nothing", () => {
-  const PLUGINS_TS = new URL("../src/plugins.ts", import.meta.url).pathname;
+  const PLUGINS_TS = fileURLToPath(new URL("../src/plugins.ts", import.meta.url));
   let root = "", pinned = "", tip = "", pinnedHash = "", tipHash = "";
   const realGit = Bun.which("git") ?? "/usr/bin/git";
 

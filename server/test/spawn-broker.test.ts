@@ -206,7 +206,8 @@ describe("the real process, through the host", () => {
     expect(log.slice(before).some((l) => l.includes("not answered"))).toBe(false);
   }, 20_000);
 
-  test("a broker that is alive but stopped is not waited on for good: the run answers lost, and it is replaced", async () => {
+  // Windows has no SIGSTOP to suspend the broker.
+  test.skipIf(process.platform === "win32")("a broker that is alive but stopped is not waited on for good: the run answers lost, and it is replaced", async () => {
     const pid = brokerPid()!;
     process.kill(pid, "SIGSTOP");
     const t0 = performance.now();
@@ -218,7 +219,8 @@ describe("the real process, through the host", () => {
     expect(await until(() => brokerReady() && brokerPid() !== pid, 15_000)).toBe(true);
   }, 30_000);
 
-  test("a broker killed for not answering takes the git it started with it", async () => {
+  // This fixture needs a symlink, SIGSTOP, process-group kills and /proc.
+  test.skipIf(process.platform === "win32")("a broker killed for not answering takes the git it started with it", async () => {
     const dir = mkdtempSync(join(tmpdir(), "orbit-broker-"));
     const git = join(dir, "git");
     symlinkSync(process.execPath, git);
@@ -298,7 +300,8 @@ describe("a broker that answers pings but not a run", () => {
     expect(await until(() => brokerPid() !== pid, 5000)).toBe(true);
   }, 20_000);
 
-  test("fifty runs late together share one ping", async () => {
+  // Windows has no SIGSTOP to suspend the broker before the pings.
+  test.skipIf(process.platform === "win32")("fifty runs late together share one ping", async () => {
     // The runs above may have used up the restarts one minute allows: start one here.
     if (!(await brokerUp(10_000))) { startBroker((l) => log.push(l), standIn); expect(await brokerUp(10_000)).toBe(true); }
     const pid = brokerPid()!;
