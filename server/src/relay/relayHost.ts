@@ -4,7 +4,7 @@
 // Imports no code that opens the database and none from terminal.ts (that one
 // imports THIS, for `laneOf`): the three handlers are handed in by index.ts.
 // See wire.ts for why the relay exists and termrelay.ts for what it does.
-import { basename } from "node:path";
+import { basename, join } from "node:path";
 import { ptyDataFrom } from "./ptyData.ts";
 import { MAX_QUERY, lineSplitter, restartDelay } from "./wire.ts";
 import type { FromRelay, TicketFacts, ToRelay } from "./wire.ts";
@@ -82,6 +82,21 @@ export function relayArgv(execPath: string, entry: string): string[] {
   return dev ? [execPath, "--no-env-file", "run", entry] : [execPath];
 }
 
+/**
+ * server/src/index.ts, as a native path. `new URL("../index.ts",
+ * import.meta.url).pathname` was the earlier form; on win32 a file URL's
+ * pathname keeps the leading slash in front of the drive letter
+ * ("/D:/code/.../index.ts"), which Bun's spawn cannot resolve, so
+ * relayArgv/readerArgv's dev branch re-entered a path that never existed and
+ * the child died in a loop. `import.meta.dir` is already a native path on
+ * every platform. Resolved here (one level under server/src, same as
+ * broker/reader) so a caller in any of the three host files gets the same
+ * answer without repeating the relative segment.
+ */
+export function childEntryPath(): string {
+  return join(import.meta.dir, "../index.ts");
+}
+
 function proxyFor(id: number, data: unknown): { ws: Ws; conn: Conn } {
   let exit!: (code: number) => void;
   const exited = new Promise<number>((r) => { exit = r; });
@@ -137,12 +152,13 @@ function onMessage(m: FromRelay) {
 }
 
 function launch(): boolean {
-  const argv = relayArgv(process.execPath, new URL("../index.ts", import.meta.url).pathname);
+  const argv = relayArgv(process.execPath, childEntryPath());
   try {
     child = Bun.spawn(argv, {
       // No token, no database path: the relay is told what to run per terminal.
       env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", AGENTGLASS_RELAY_CHILD: "1" },
       stdin: "pipe", stdout: "pipe", stderr: "inherit",
+      windowsHide: true,
     });
   } catch (e) { child = null; log(`[termrelay] cannot start (${String(e)}); terminal stays in-process`); return false; }
   const me = child;

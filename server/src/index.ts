@@ -2211,7 +2211,7 @@ function buildStamp(): string {
      answered build:"" on an installed app until this used the same list. */
   stampCache = "";
   /* The checkout's own file first: a stale staged copy must not win there. */
-  for (const p of [new URL("../../build-info.json", import.meta.url).pathname, ...buildInfoPaths()]) {
+  for (const p of [joinPath(import.meta.dir, "../../build-info.json"), ...buildInfoPaths()]) {
     try {
       const commit = String(JSON.parse(fsRead(p, "utf8")).commit || "");
       if (commit) { stampCache = commit; break; }

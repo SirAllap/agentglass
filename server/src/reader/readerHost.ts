@@ -9,6 +9,7 @@
  * Modelled on relay/relayHost.ts. Imports nothing that opens the database.
  */
 import { basename } from "node:path";
+import { childEntryPath } from "../relay/relayHost.ts";
 import { lineSplitter, restartDelay } from "../relay/wire.ts";
 import type { ReadName } from "./reads.ts";
 
@@ -60,9 +61,9 @@ function settle(id: number, data: unknown | null) {
 }
 
 function launch(): boolean {
-  const argv = readerArgv(process.execPath, new URL("../index.ts", import.meta.url).pathname);
+  const argv = readerArgv(process.execPath, childEntryPath());
   try {
-    child = Bun.spawn(argv, { env: readerEnv(process.env, dbFile), stdin: "pipe", stdout: "pipe", stderr: "inherit" });
+    child = Bun.spawn(argv, { env: readerEnv(process.env, dbFile), stdin: "pipe", stdout: "pipe", stderr: "inherit", windowsHide: true });
   } catch (e) { child = null; log(`[dbreader] cannot start (${String(e)}); reads stay on the server`); return false; }
   const me = child;
   // loop-ok: kills one child

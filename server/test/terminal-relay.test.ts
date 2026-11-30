@@ -10,7 +10,7 @@ import { dirname, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { TicketBook, lineSplitter, restartDelay } from "../src/relay/wire.ts";
-import { relayArgv, mintTickets, startRelay, stopRelay, relayInfo, relayPid, laneOf } from "../src/relay/relayHost.ts";
+import { relayArgv, childEntryPath, mintTickets, startRelay, stopRelay, relayInfo, relayPid, laneOf } from "../src/relay/relayHost.ts";
 import { ptyDataFrom } from "../src/relay/ptyData.ts";
 import { SERVER_BOOT_MS } from "./serverBoot.ts";
 
@@ -59,6 +59,17 @@ describe("relayArgv", () => {
   test("a bun run re-enters the entry script; a compiled binary is its own second entry", () => {
     expect(relayArgv("/home/u/.bun/bin/bun", "/x/index.ts")).toEqual(["/home/u/.bun/bin/bun", "--no-env-file", "run", "/x/index.ts"]);
     expect(relayArgv("/opt/app/agentglass-server", "/x/index.ts")).toEqual(["/opt/app/agentglass-server"]);
+  });
+});
+
+describe("childEntryPath", () => {
+  test("names the real server/src/index.ts, never a file URL's pathname", () => {
+    const p = childEntryPath();
+    expect(existsSync(p)).toBe(true);
+    // A file URL's pathname keeps the leading slash in front of a drive letter
+    // on win32 ("/D:/code/.../index.ts"), which Bun's spawn cannot resolve —
+    // that leading slash is the whole bug this guards against.
+    expect(/^[\\/][A-Za-z]:/.test(p)).toBe(false);
   });
 });
 

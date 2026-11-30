@@ -257,7 +257,7 @@ export async function runCommand(
   const env = o.env ?? probeEnv();
   try {
     const launch = scopeArgv(argv, { run: systemdRun(env) });
-    proc = Bun.spawn(launch.argv, { cwd: o.cwd, env, stdin: "ignore", stdout: "pipe", stderr: "pipe", detached: true });
+    proc = Bun.spawn(launch.argv, { cwd: o.cwd, env, stdin: "ignore", stdout: "pipe", stderr: "pipe", detached: true, windowsHide: true });
   } catch (e) {
     return { out: "", err: String((e as Error).message ?? e), code: null, timedOut: false };
   }
