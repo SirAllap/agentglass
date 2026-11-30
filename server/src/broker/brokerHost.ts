@@ -3,7 +3,7 @@
 // server. Imports nothing that opens the database. See wire.ts for why the
 // broker exists and brokerMain.ts for what it does.
 import { readFileSync } from "node:fs";
-import { relayArgv } from "../relay/relayHost.ts";
+import { relayArgv, childEntryPath } from "../relay/relayHost.ts";
 import { lineSplitter, restartDelay } from "../relay/wire.ts";
 import { BROKER_MARK, envDelta } from "./wire.ts";
 import type { BrokerDone, FromBroker, ToBroker } from "./wire.ts";
@@ -229,7 +229,7 @@ function onMessage(m: FromBroker) {
 let brokerArgv: string[] | null = null;
 
 function launch(): boolean {
-  const argv = brokerArgv ?? relayArgv(process.execPath, new URL("../index.ts", import.meta.url).pathname);
+  const argv = brokerArgv ?? relayArgv(process.execPath, childEntryPath());
   // The whole environment, unlike the relay's three names: git and gh read the
   // user's (credentials helper, ssh agent, proxy, XDG), and they ran with the
   // server's until now.

@@ -99,7 +99,7 @@ export function appVersion(): string {
   if (process.env.AGENTGLASS_VERSION) return process.env.AGENTGLASS_VERSION;
   for (const p of [
     join(dirname(process.execPath), "build-info.json"),
-    new URL("../../package.json", import.meta.url).pathname,
+    join(import.meta.dir, "../../package.json"),
   ]) {
     try {
       const v = JSON.parse(readFileSync(p, "utf8"))?.version;
