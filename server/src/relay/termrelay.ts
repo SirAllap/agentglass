@@ -157,7 +157,7 @@ export async function run(): Promise<never> {
     c.tap = m.tap;
     let proc: ReturnType<typeof Bun.spawn>;
     try {
-      proc = Bun.spawn(m.argv, { cwd: m.cwd, env: m.env, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
+      proc = Bun.spawn(m.argv, { cwd: m.cwd, env: m.env, stdin: "pipe", stdout: "pipe", stderr: "pipe", windowsHide: true });
     } catch (e) { say({ op: "failed", conn: c.id, error: String(e) }); return; }
     c.proc = proc;
     say({ op: "spawned", conn: c.id, pid: proc.pid });

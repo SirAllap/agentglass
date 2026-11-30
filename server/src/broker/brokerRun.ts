@@ -69,6 +69,7 @@ async function forkChild(argv: string[], o: ChildOpts): Promise<ChildOut> {
       env: (o.env ?? process.env) as Record<string, string>,
       stdin: o.stdin === undefined ? "ignore" : new TextEncoder().encode(o.stdin),
       stdout: "pipe", stderr: "pipe",
+      windowsHide: true,
     });
   } catch (e) { return { stdout: "", stderr: "", code: null, signal: null, timedOut: false, truncated: false, error: String(e) }; }
   let timedOut = false;

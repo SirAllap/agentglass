@@ -158,6 +158,7 @@ function launch(): boolean {
       // No token, no database path: the relay is told what to run per terminal.
       env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", AGENTGLASS_RELAY_CHILD: "1" },
       stdin: "pipe", stdout: "pipe", stderr: "inherit",
+      windowsHide: true,
     });
   } catch (e) { child = null; log(`[termrelay] cannot start (${String(e)}); terminal stays in-process`); return false; }
   const me = child;

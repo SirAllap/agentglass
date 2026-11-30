@@ -238,7 +238,7 @@ function launch(): boolean {
   delete env.AGENTGLASS_RELAY_CHILD;
   try {
     // detached: its own process group, so killBroker can take its children with it.
-    child = Bun.spawn(argv, { env: env as Record<string, string>, stdin: "pipe", stdout: "pipe", stderr: "inherit", detached: true });
+    child = Bun.spawn(argv, { env: env as Record<string, string>, stdin: "pipe", stdout: "pipe", stderr: "inherit", detached: true, windowsHide: true });
   } catch (e) { child = null; log(`[spawnbroker] cannot start (${String(e)}); commands are started in-process`); return false; }
   const me = child;
   ready = false;
