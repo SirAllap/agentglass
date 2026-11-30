@@ -1179,7 +1179,7 @@ export function ptyOpen(ws: PtyWs) {
     const runEnv = tmuxClient ? withoutBrowserWindowVars(env) : env;
     proc = lane
       ? lane.spawn(argv, { cwd: startIn, env: Object.fromEntries(Object.entries(runEnv).filter((e): e is [string, string] => typeof e[1] === "string")), tap: instrumented })
-      : Bun.spawn(argv, { cwd: startIn, env: runEnv, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
+      : Bun.spawn(argv, { cwd: startIn, env: runEnv, stdin: "pipe", stdout: "pipe", stderr: "pipe", windowsHide: true });
   } catch (e) {
     ctl(ws, { t: "fatal", error: `could not start shell: ${String(e)}` });
     ws.close(1011, "spawn failed");

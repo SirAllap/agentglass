@@ -32,6 +32,7 @@ export async function run(): Promise<never> {
         stdin: m.stdin === undefined ? "ignore" : new TextEncoder().encode(m.stdin),
         stdout: "pipe",
         stderr: "pipe",
+        windowsHide: true,
       });
     } catch (e) {
       say({ op: "done", ...done, error: String(e) });

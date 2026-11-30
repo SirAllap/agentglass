@@ -406,7 +406,7 @@ export async function runAction(id: unknown, pathsIn: unknown, source: unknown, 
           AGENTGLASS_ACTION_CONTEXT: join(run, "context.json"), AGENTGLASS_ACTION_RUN_DIR: run, AGENTGLASS_ACTION_DIR: l.dir,
           ...(a.run.runtime === "python" ? { PYTHONPATH: run, PYTHONDONTWRITEBYTECODE: "1" } : {}),
         });
-        const proc = Bun.spawn(argv, { cwd, env, stdin: "ignore", stdout: "pipe", stderr: "pipe", detached: true });
+        const proc = Bun.spawn(argv, { cwd, env, stdin: "ignore", stdout: "pipe", stderr: "pipe", detached: true, windowsHide: true });
         const pid = proc.pid;
         job.onCancel(() => { try { process.kill(-pid, "SIGTERM"); } catch { /* gone */ } setTimeout(() => { try { process.kill(-pid, "SIGKILL"); } catch { /* gone */ } }, 3000).unref?.(); });
         const out = { text: "", cut: false };
