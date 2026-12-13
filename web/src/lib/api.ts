@@ -17,7 +17,7 @@ import type { ActionAnswer, ActionBody, GithubAnswer, ItemsAnswer, SettingsAnswe
 import type { AccountsOut } from "../../../shared/pluginAccounts.ts";
 import type { SettingRequestView } from "../../../shared/settingClass.ts";
 import { DEFAULT_LAUNCH_DENY, type LaunchMode, type LaunchPermissions } from "../../../shared/launchModes.ts";
-import type { PinnedPlace, PrWatchFire, PrWatchRule, PrWatchSetItem, PrWatchState } from "../../../shared/types.ts";
+import type { PinnedPlace, PrWatchFire, PrWatchRule, PrWatchSetItem, PrWatchState, SecretScanReport } from "../../../shared/types.ts";
 import type { PrView } from "../../../shared/prFilter.ts";
 import type { AskedAlert } from "../../../shared/notifyPayload.ts";
 import type { CheckOnBasePlan, CheckOnBaseStatus } from "../../../shared/checkOnBase.ts";
@@ -1278,6 +1278,7 @@ const realApi = {
   gitStageAll: (root: string) => post<GitActionResult>("/git/stage-all", { root }),
   gitUnstageAll: (root: string) => post<GitActionResult>("/git/unstage-all", { root }),
   gitDiscard: (root: string, paths: string[]) => post<GitActionResult>("/git/discard", { root, paths }),
+  gitScanStaged: (root: string, paths: string[]) => post<SecretScanReport>("/git/scan-staged", { root, paths }),
   gitCommitStaged: (root: string, title: string, body: string) => post<GitActionResult>("/git/commit-staged", { root, title, body }),
   gitPush: (root: string, opts?: { force?: boolean }) => post<GitActionResult>("/git/push", { root, force: opts?.force === true }),
   gitPull: (root: string) => post<GitActionResult>("/git/pull", { root }),
@@ -3074,6 +3075,7 @@ const demoApi: typeof realApi = {
   gitStageAll: (_root: string) => D(demo.gitActionUnavailable()),
   gitUnstageAll: (_root: string) => D(demo.gitActionUnavailable()),
   gitDiscard: (_root: string, _paths: string[]) => D(demo.gitActionUnavailable()),
+  gitScanStaged: (_root: string, _paths: string[]) => D<SecretScanReport>({ status: "error", findings: [] }),
   gitCommitStaged: (_root: string, _title: string, _body: string) => D(demo.gitActionUnavailable()),
   gitPush: (_root: string) => D(demo.gitActionUnavailable()),
   gitPull: (_root: string) => D(demo.gitActionUnavailable()),

@@ -33,6 +33,19 @@ The repository is watched by **CodeQL** (code scanning) and **Dependabot**
 (GitHub Actions updates), and a secret scanner runs over every push. These
 complement, rather than replace, the private reporting path below.
 
+### Staged changes in Source Control
+
+Before Commit, Amend or opening Review, Source Control runs
+[Gitleaks](https://github.com/gitleaks/gitleaks#installing) 8.19 or later
+locally on the staged diff. The scan makes no network requests. Gitleaks
+redacts matches, and the panel receives only the file, line, rule and
+description. You can cancel or commit anyway.
+
+Only staged files in the fleet's 300 most recent recorded edits can produce
+warnings. This misses changes made solely through a shell. Review checks the
+index when the dialog opens. Direct API commits bypass this advisory check.
+If Gitleaks is missing, the panel says the changes will not be checked.
+
 ## Trust model
 
 - **Origin and Host gates.** Every route is behind a same-origin/private-host

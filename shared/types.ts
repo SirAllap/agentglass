@@ -2292,7 +2292,25 @@ export interface GitBranchInfo {
    *  exactly, by resetting to its first parent. */
   canUndoMerge?: boolean;
 }
+export interface SecretScanCapability {
+  tool: "gitleaks";
+  present: boolean;
+  install?: string;
+  installUrl?: string;
+}
+export interface SecretScanFinding {
+  file: string;
+  line: number;
+  rule: string;
+  description: string;
+}
+export interface SecretScanReport {
+  status: "ok" | "absent" | "error";
+  findings: SecretScanFinding[];
+  install?: string;
+}
 export interface WorkingTree {
+  secretScan?: SecretScanCapability;
   root: string;
   branch: GitBranchInfo;
   staged: GitFileChange[];

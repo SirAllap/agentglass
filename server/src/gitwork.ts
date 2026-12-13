@@ -25,6 +25,7 @@ import { protectedList, isProtectedBranch } from "../../shared/gitProtected.ts";
 import { amendRefusal } from "../../shared/gitAmend.ts";
 import { spawnOut } from "./spawnOut.ts";
 import { runChild } from "./broker/brokerRun.ts";
+import { secretScanCapability } from "./secretscan.ts";
 import { forgetWorktreeBranch } from "./ownBranchCommit.ts";
 import { clearTask as clearFlowDone } from "./flowDone.ts";
 
@@ -280,6 +281,7 @@ export async function workingTree(rootIn: unknown): Promise<WorkingTree> {
   const unstaged = [...parseDiff(root, unstagedOut.stdout, false), ...clashed, ...others];
   return {
     root, branch, staged, unstaged,
+    secretScan: secretScanCapability(),
     clean: staged.length === 0 && unstaged.length === 0,
     writeEnabled: GIT_WRITE_ENABLED,
   };

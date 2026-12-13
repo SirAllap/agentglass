@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { GitDialog, DialogSkeleton } from "./GitDialog.tsx";
 import { BranchStrip } from "./git/BranchStrip.tsx";
+import { SecretScanNotice } from "./git/SecretScan.tsx";
+import type { SecretScanCapability } from "../../../shared/types.ts";
 import { Switch } from "./SettingRow.tsx";
 import { Checkbox, EDGE, INPUT, INPUT_STYLE, Textarea } from "./workspace/Chrome.tsx";
 import { CommitIcon, UndoIcon } from "../lib/glyphIcons.tsx";
@@ -54,6 +56,7 @@ export function CommitModal(p: {
   /** Commits ahead of the upstream; null when there is none. */
   ahead: number | null;
   files: CommitFile[];
+  secretScan?: SecretScanCapability;
   initialSubject?: string;
   initialBody?: string;
   busy?: boolean;
@@ -120,6 +123,7 @@ export function CommitModal(p: {
       ) : <BranchStrip tone={folding ? "warn" : "primary"} ahead={p.ahead ?? 0} hollow={folding} landing={folding ? "replaces HEAD" : "this commit"}
         branch={p.branch} files={n} additions={plan.additions} deletions={plan.deletions} />}
 
+      {!!p.files.length && <SecretScanNotice cap={p.secretScan} />}
       <div>
         <div className="flex items-center justify-between mb-1 text-[11px]" style={{ color: "var(--text3)" }}>
           <label htmlFor="commit-subject" className="font-semibold">Subject</label>

@@ -951,7 +951,7 @@ export function callerFor(req: Request, url: URL, token: string): Caller | null 
 
 /** POSTs that only read. They are POSTs because their argument is a filesystem
  *  path, which has no business in a URL, not because they change anything. */
-const READ_POST = new Set(["/git/status"]);
+const READ_POST = new Set(["/git/status", "/git/scan-staged"]);
 
 /**
  * GETs that are not reads. `/terminal/pty` is a WebSocket upgrade, and a
