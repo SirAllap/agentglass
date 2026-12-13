@@ -86,6 +86,7 @@ describe("deny by default", () => {
   const NAMED_LOWER = new Set([
     // Reads wearing POST, because their argument is a filesystem path.
     "/git/status",
+    "/git/scan-staged",
     // What a phone is for: answering something that is already asked.
     "/gate/decide",
     // The same act on a settings request: the agent asked, the server computed
@@ -163,6 +164,7 @@ describe("what each level can actually do", () => {
     expect(allowed(c, "GET", "/sessions")).toBe(true);
     expect(allowed(c, "GET", "/gate/pending")).toBe(true);
     expect(allowed(c, "POST", "/git/status")).toBe(true);
+    expect(allowed(c, "POST", "/git/scan-staged")).toBe(true);
     expect(allowed(c, "POST", "/gate/decide")).toBe(false);
     expect(allowed(c, "POST", "/marks")).toBe(false);
   });

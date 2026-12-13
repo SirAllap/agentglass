@@ -227,6 +227,18 @@ describe("the /git/ reads that take a root", () => {
     }
   });
 
+  test("/git/scan-staged checks the root in the body before reading the index", async () => {
+    const scan = (base: string, root: string) => fetch(`${base}/git/scan-staged`, {
+      method: "POST", headers: { ...as(phone), "content-type": "application/json" },
+      body: JSON.stringify({ root, paths: ["README.md"] }),
+    });
+    expect((await scan(scoped, join(home(), "work", "ledger"))).status).toBe(403);
+    expect((await scan(unscoped, join(home(), ".dotfiles"))).status).toBe(403);
+    const inside = await scan(scoped, orbit());
+    expect(inside.status).toBe(200);
+    expect(await inside.json()).toMatchObject({ findings: [] });
+  });
+
   test("/git/status drops paths outside the open project instead of reporting their repo", async () => {
     const r = await fetch(`${scoped}/git/status`, {
       method: "POST", headers: { ...as(phone), "content-type": "application/json" },

@@ -236,6 +236,7 @@ import {
   remindersFor, firedUnacked, setReminderHook, startReminderTick, localZone,
 } from "./reminders.ts";
 import { fileText, fileToTemp, fileTree, findFiles, grepFiles, listRefs, filesExist, heldBackFrom, heldBackTest, HELD_BACK, filesReach, gitReadRefusal, gitReadTest } from "./files.ts";
+import { fleetTargets, scanStaged } from "./secretscan.ts";
 import { diskEnabled, diskFind, diskGrep, diskPlaces } from "./disk.ts";
 import { homeIndex } from "./homeindex.ts";
 import { browseBatch } from "./browselist.ts";
@@ -1392,8 +1393,8 @@ function crossSiteSubresource(req: Request): boolean {
  * the chat and the process killer.
  *
  * Two deliberate exceptions, both reads that happen to be POSTs or to have no
- * browser at the other end: `/git/status`, which takes a body only because it
- * is a query, and `/ingest`, the OTLP receivers and `/pair/*`, which are
+ * browser at the other end: `/git/status` and `/git/scan-staged`, which take
+ * lists of paths, and `/ingest`, the OTLP receivers and `/pair/*`, which are
  * Origin-less by design and must stay that way.
  */
 /**
@@ -5571,6 +5572,19 @@ async function handleServerRequest(req: Request, srv: Server<WsData>): Promise<R
         ? b.paths.filter((p: unknown) => typeof p === "string" && readable(p)).slice(0, 500)
         : [];
       return json({ repos: await statusForPaths(paths), commitEnabled: COMMIT_ENABLED });
+    }
+    if (pathname === "/git/scan-staged" && req.method === "POST") {
+      if (!localOrigin(req)) return csrfBlocked();
+      const b = await req.json().catch(() => null) as { root?: unknown; paths?: unknown } | null;
+      const root = gitSafeAbs(b?.root);
+      if (!root || !Array.isArray(b?.paths)) return json({ error: "expected root and paths" }, 400);
+      const readable = gitReadTest(caller);
+      if (!readable(root)) return json(HELD_BACK, 403);
+      const wanted = b.paths.filter((p): p is string => typeof p === "string");
+      const targets = fleetTargets(root, wanted, recentChangedPaths()).filter((p) => readable(resolvePath(root, p)));
+      // A subdirectory would scan its parent checkout under the wrong path names.
+      if (targets.length && await repoRootOfAsync(root) !== root) return json({ error: "expected checkout root" }, 400);
+      return json(await scanStaged(root, targets));
     }
     if (pathname === "/git/commit" && req.method === "POST") {
       if (!trustedCaller(req, from)) return csrfBlocked();

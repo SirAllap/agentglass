@@ -39,8 +39,8 @@ import { SOURCE, label, mutates, readRoutes } from "./routeTable.ts";
  * documents means any machine that can reach the port. There are three reasons
  * on the list and no others: eight callers that are subprocesses rather than
  * browsers and have no Origin to send, six steps of the pairing handshake that
- * happen before the device on the other end is trusted at all, and one read
- * that takes a POST because the question needs a body.
+ * happen before the device on the other end is trusted at all, and reads
+ * that take a POST because the question needs a body.
  */
 const EXEMPT = new Map<string, string>([
   ["POST /gh/read",
@@ -68,6 +68,8 @@ const EXEMPT = new Map<string, string>([
     "A read wearing a POST: it takes a body because the question needs a list " +
     "of paths, not because it changes anything. Pinned so a later sweep does " +
     "not tighten it and break the hooks that call it."],
+  ["POST /git/scan-staged",
+    "Like /git/status, a scoped read that takes a list of paths in the body. It only reports findings."],
   ["POST /plugin/self/settings",
     "A plugin process writing its own settings. It is a subprocess with no " +
     "browser in the chain and no Origin to send, and it is held by its own " +

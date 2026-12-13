@@ -21,6 +21,8 @@ import { useLiveWindow, openLiveWindow, followHandoff } from "../lib/liveWindow.
 import { useDismiss } from "../lib/useDismiss.ts";
 import { viewHeaderClass, viewHeaderStyle } from "./workspace/ViewHeader.tsx";
 import { CommitModal } from "./CommitModal.tsx";
+import { SecretFindingList, SecretScanNotice } from "./git/SecretScan.tsx";
+import { findingsTitle, needsSecretAck } from "../lib/secretScan.ts";
 import { Button, CHIP, RefreshButton, Segmented, Textarea, INPUT, INPUT_STYLE, EDGE, LINE } from "./workspace/Chrome.tsx";
 import { ICON } from "../lib/iconSize.ts";
 import { ArrowIcon, BranchIcon, ChartIcon, CommitIcon, CrossIcon, DoneIcon, FileIcon, IconLabel, ListIcon, MinusIcon, PlusIcon, RefreshIcon, SearchIcon, SparkleIcon, StashIcon, TargetIcon, TerminalIcon, TrashIcon, TreeIcon, UndoIcon } from "../lib/glyphIcons.tsx";
@@ -1330,8 +1332,35 @@ export function GitView({ active }: { active: boolean }) {
     setTitle(info.title ?? ""); setBody(info.body ?? ""); setAmend({ hash: info.hash ?? "" });
   };
   const stopAmend = () => { setAmend(null); setTitle(""); setBody(""); };
+  // Ignore a late scan if the panel closed or switched checkouts.
+  const scanRoot = useRef(root);
+  useEffect(() => { scanRoot.current = open ? root : ""; }, [open, root]);
+  const commitSecretGuard = async (paths: string[]) => {
+    if (busy || treeFor !== root || !paths.length) return false;
+    setBusy(true);
+    try {
+      const report = await api.gitScanStaged(root, paths).catch(() => null);
+      if (scanRoot.current !== root) return false;
+      if (!report || !report.status || report.status === "error") {
+        flash(false, "Secret scan failed. Continuing without a check.");
+        return true;
+      }
+      if (!needsSecretAck(report)) return true;
+      return await ask({
+        title: findingsTitle(report.findings.length), cancelFocus: true, confirmLabel: "Commit anyway",
+        node: <SecretFindingList findings={report.findings} />,
+      }) && scanRoot.current === root;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const openReview = async () => {
+    // Ask before opening the modal so the two dialogs never overlap.
+    if (await commitSecretGuard((tree?.staged ?? []).map(rel))) setReviewing(true);
+  };
   const doAmend = async () => {
     if (!amend || !title.trim()) return;
+    if (!(await commitSecretGuard((tree?.staged ?? []).map(rel)))) return;
     if (!(await ask({
       title: `Rewrite ${amend.hash}?`,
       body: "It is replaced by a new commit with the staged files and this message. Its hash changes.",
@@ -1340,6 +1369,7 @@ export function GitView({ active }: { active: boolean }) {
   };
   const doCommit = async () => {
     if (!title.trim()) { flash(false, "Commit title required"); return; }
+    if (!(await commitSecretGuard((tree?.staged ?? []).map(rel)))) return;
     if (await act(() => api.gitCommitStaged(root, title, body), "Committed")) { setTitle(""); setBody(""); api.gitGraph(root, 500, logScope).then((r) => setGraph(r.lines)).catch(() => {}); }
   };
   const doReviewedCommit = async (a: { paths: string[]; subject: string; body: string; fold: boolean }) => {
@@ -3206,6 +3236,7 @@ export function GitView({ active }: { active: boolean }) {
                           rather than pick, so it gets a surface of its own rather
                           than a hairline and the panel's ground. */}
                       <div className="shrink-0 border-t p-3 space-y-2" style={{ borderColor: "color-mix(in srgb, var(--text) 8%, transparent)", background: "color-mix(in srgb, var(--bg3) 22%, transparent)" }}>
+                        {!!tree?.staged.length && <SecretScanNotice cap={tree.secretScan} />}
                         <input value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") doCommit(); }} placeholder="Summary of what changed…" disabled={!writeEnabled} className={`w-full ${INPUT}`} style={INPUT_STYLE} />
                         <Textarea value={body} onChange={(e) => setBody(e.target.value)} onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") doCommit(); }} placeholder="Why, if it needs saying (optional)…" rows={2} disabled={!writeEnabled} className="agx-scroll w-full !min-h-0 resize-none" />
                         {amend ? (
@@ -3223,7 +3254,7 @@ export function GitView({ active }: { active: boolean }) {
                             {!!tree?.staged.length && branch?.name && <>to <span className="px-1 rounded" style={{ fontFamily: "var(--font-mono, ui-monospace, monospace)", border: "1px solid color-mix(in srgb, currentColor 35%, transparent)" }}>{branch.name}</span></>}
                           </Button>
                           {writeEnabled && !!tree?.staged.length && (
-                            <Button className="w-full justify-center" disabled={busy} onClick={() => setReviewing(true)} data-dock="commit-review"
+                            <Button className="w-full justify-center" disabled={busy} onClick={openReview} data-dock="commit-review"
                               title="Review the files and the message before committing">Review…</Button>
                           )}
                           {writeEnabled && toolbarFor("changes").map((a) => (
@@ -3843,7 +3874,7 @@ export function GitView({ active }: { active: boolean }) {
       {reviewing && tree && (
         <CommitModal branch={branch?.name ?? ""} ahead={branch?.upstream ? branch.ahead : null}
           files={tree.staged.map((c) => ({ path: rel(c), additions: c.additions, deletions: c.deletions, status: c.status }))}
-          initialSubject={title} initialBody={body} busy={busy}
+          initialSubject={title} initialBody={body} busy={busy} secretScan={tree.secretScan}
           onClose={() => setReviewing(false)} onCommit={(a) => void doReviewedCommit(a)} />
       )}
     </div>
