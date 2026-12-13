@@ -34,6 +34,7 @@ export type DepPlatform = "linux" | "darwin" | "win32";
 
 export type DepId =
   | "git" | "claude" | "codex" | "opencode" | "agy" | "hermes" | "python" | "tmux" | "gh" | "glab" | "docker" | "nvim" | "task"
+  | "gitleaks"
   | "whisper"
   | "tailscale"
   | "setsid" | "script" | "ss" | "dbus-monitor" | "notify-send" | "opener" | "pkexec" | "bash" | "bwrap";
@@ -175,6 +176,11 @@ const ROWS: DepSpec[] = [
     signIn: "glab auth login",
     note: "Only worth installing if you have a GitLab remote. Like `gh`, it has to be logged in — `glab auth login` — before anything can be read.",
     pkg: { apt: "glab", dnf: "glab", pacman: "glab", zypper: "glab", apk: "glab", brew: "glab" },
+  },
+  {
+    id: "gitleaks", bin: "gitleaks", title: "Gitleaks", level: "optional",
+    what: "Scans staged changes for secrets before you commit.",
+    url: "https://github.com/gitleaks/gitleaks",
   },
   {
     id: "docker", bin: "docker", title: "Docker", level: "optional",
