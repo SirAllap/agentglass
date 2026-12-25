@@ -29,6 +29,7 @@ const os = require("os");
 const stallProbe = require("./stallProbe.js");
 const { protectMemory } = require("./memlow.js");
 const { decideRespawn } = require("./respawn.js");
+const { resolveLoginShellPath } = require("./shell-path.js");
 
 /** Which IPC channel was last handled — the main-process stall line says what
  *  the thread was doing when it fell behind. Wrapped here, once, before any
@@ -660,6 +661,33 @@ function withBundledBin(current, where) {
   const parts = (current ?? "").split(sep).filter(Boolean);
   if (parts.includes(bin)) return current;
   return [bin, ...parts].join(sep);
+}
+
+/** @type {Promise<void> | null} */
+let shellPathReady = null;
+
+/**
+ * Merge the user's login-shell PATH into `process.env.PATH` once per app launch
+ * so GUI-launched builds (macOS Dock/Finder/Spotlight, packaged Linux desktop
+ * entries) can find tools like `claude`, `gh` and `docker` before spawning the
+ * sidecar.
+ * @returns {Promise<void>}
+ */
+function ensureShellPath() {
+  if (shellPathReady) return shellPathReady;
+  shellPathReady = resolveLoginShellPath({
+    platform: process.platform,
+    packaged: PACKAGED,
+    currentPath: process.env.PATH,
+    shell: process.env.SHELL,
+    home: os.homedir(),
+    delimiter: path.delimiter,
+  })
+    .then((resolved) => {
+      if (resolved) process.env.PATH = resolved;
+    })
+    .catch(() => { /* never block sidecar startup on a misbehaving shell */ });
+  return shellPathReady;
 }
 
 /** @type {import("child_process").ChildProcess | null} */
@@ -1593,6 +1621,7 @@ function tailStderr(child) {
 async function ensureServer(adopt) {
   const port = SERVER_PORT;
   if (adopt) { holdAdoptedDesk(port); reportSidecar(null); return true; } // a dev server or another instance is already up
+  await ensureShellPath();
   letDeskGo?.();
   letDeskGo = null;
   noteDeskTaken(null);
@@ -5810,6 +5839,9 @@ function startMainStallProbe() {
 
 app.whenReady().then(async () => {
   startMainStallProbe();
+  // Kick off the login-shell PATH probe right away so it runs in parallel with
+  // startup and is already settled by the time ensureServer() spawns the sidecar.
+  void ensureShellPath();
   protectMemory((m) => appendWindowLog(`${new Date().toISOString()} ${m}\n`));
   // No menu bar, at all.
   //
