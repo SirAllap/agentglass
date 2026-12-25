@@ -147,7 +147,7 @@ describe("what gets packed into app.asar", () => {
     // Every file main.js `require`s has to be named here — left out of the
     // asar the app does not start, and the lock is what turns that from a
     // discovery at launch into a red test.
-    expect(new Set(pkg.build.files)).toEqual(new Set(["main.js", "guest-guard.js", "identify-header.js", "guest-scrollbar.js", "guide-observer.js", "show-log.js", "egress-guard.js", "trusted-input.js", "browser-menu.js", "power.js", "power-rules.js", "memlow.js", "respawn.js", "lane-paint.js", "lane-watch.js", "vault-pull.js", "notify-mac.js", "server-probe.js", "stallProbe.js", "preload.js", "icons/**"]));
+    expect(new Set(pkg.build.files)).toEqual(new Set(["main.js", "guest-guard.js", "identify-header.js", "guest-scrollbar.js", "guide-observer.js", "show-log.js", "egress-guard.js", "trusted-input.js", "browser-menu.js", "power.js", "power-rules.js", "memlow.js", "respawn.js", "shell-path.js", "lane-paint.js", "lane-watch.js", "vault-pull.js", "notify-mac.js", "server-probe.js", "stallProbe.js", "preload.js", "icons/**"]));
   });
 });
 

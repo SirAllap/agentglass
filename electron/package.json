@@ -51,6 +51,7 @@
       "power-rules.js",
       "memlow.js",
       "respawn.js",
+      "shell-path.js",
       "lane-paint.js",
       "lane-watch.js",
       "vault-pull.js",
